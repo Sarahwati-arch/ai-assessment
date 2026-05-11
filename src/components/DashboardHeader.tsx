@@ -1,19 +1,34 @@
 "use client";
 
-import { Play, RefreshCw, Clock, LogOut, ClipboardList, GraduationCap, Brain, ChevronDown } from "lucide-react";
+import {
+  Play,
+  RefreshCw,
+  Clock,
+  LogOut,
+  ClipboardList,
+  GraduationCap,
+  Brain,
+  ChevronDown,
+  LayoutDashboard,
+  Settings2,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 
 interface DashboardHeaderProps {
+  activeTab: "results" | "questions";
   lastClassified: string | null;
   isClassifying: boolean;
+  onTabChange: (tab: "results" | "questions") => void;
   onClassify: () => void;
 }
 
 export default function DashboardHeader({
+  activeTab,
   lastClassified,
   isClassifying,
+  onTabChange,
   onClassify,
 }: DashboardHeaderProps) {
   const router = useRouter();
@@ -54,7 +69,7 @@ export default function DashboardHeader({
     : null;
 
   return (
-    <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-8">
+    <div className="flex flex-col gap-6 border-b border-slate-100 pb-8 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex items-center gap-3">
         {/* Brand mark */}
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-maroon-600 text-white">
@@ -70,7 +85,32 @@ export default function DashboardHeader({
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex rounded-2xl bg-slate-100 p-1">
+          <button
+            onClick={() => onTabChange("results")}
+            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              activeTab === "results"
+                ? "bg-white text-maroon-600 shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <LayoutDashboard className="h-4 w-4" />
+            Overview
+          </button>
+          <button
+            onClick={() => onTabChange("questions")}
+            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              activeTab === "questions"
+                ? "bg-white text-maroon-600 shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <Settings2 className="h-4 w-4" />
+            Manage Questions
+          </button>
+        </div>
+
         {/* Forms dropdown */}
         <div className="relative" ref={dropdownRef}>
           <button

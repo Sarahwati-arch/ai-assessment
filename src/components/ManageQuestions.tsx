@@ -1,12 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { 
   Save, 
   Plus, 
   Trash2, 
   GripVertical, 
-  Settings2, 
   ClipboardCheck, 
   GraduationCap,
   Loader2,
@@ -22,12 +21,11 @@ export default function ManageQuestions() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const draggedIndexRef = useRef<number | null>(null);
 
-  useEffect(() => {
-    fetchQuestions();
-  }, [activeTab]);
-
-  const fetchQuestions = async () => {
+  const fetchQuestions = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -38,12 +36,16 @@ export default function ManageQuestions() {
       } else {
         setError("Failed to fetch questions");
       }
-    } catch (err) {
+    } catch {
       setError("An unexpected error occurred");
     } finally {
       setLoading(false);
     }
-  };
+  }, [activeTab]);
+
+  useEffect(() => {
+    Promise.resolve().then(fetchQuestions);
+  }, [fetchQuestions]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -62,7 +64,7 @@ export default function ManageQuestions() {
         const data = await res.json();
         setError(data.error || "Failed to save questions");
       }
-    } catch (err) {
+    } catch {
       setError("An unexpected error occurred");
     } finally {
       setSaving(false);
@@ -88,14 +90,45 @@ export default function ManageQuestions() {
     setQuestions(newQuestions);
   };
 
+  const reorderQuestions = (fromIndex: number, toIndex: number) => {
+    if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
+    if (fromIndex >= questions.length || toIndex >= questions.length) return;
+
+    setQuestions((currentQuestions) => {
+      const newQuestions = [...currentQuestions];
+      const [movedQuestion] = newQuestions.splice(fromIndex, 1);
+      newQuestions.splice(toIndex, 0, movedQuestion);
+      return newQuestions;
+    });
+    draggedIndexRef.current = toIndex;
+    setDraggingIndex(toIndex);
+    setDragOverIndex(toIndex);
+  };
+
   const moveQuestion = (index: number, direction: "up" | "down") => {
     if (direction === "up" && index === 0) return;
     if (direction === "down" && index === questions.length - 1) return;
 
-    const newQuestions = [...questions];
     const targetIndex = direction === "up" ? index - 1 : index + 1;
-    [newQuestions[index], newQuestions[targetIndex]] = [newQuestions[targetIndex], newQuestions[index]];
-    setQuestions(newQuestions);
+    reorderQuestions(index, targetIndex);
+  };
+
+  const handleDragStart = (index: number) => {
+    draggedIndexRef.current = index;
+    setDraggingIndex(index);
+    setDragOverIndex(index);
+  };
+
+  const handleDragEnter = (index: number) => {
+    const fromIndex = draggedIndexRef.current;
+    if (fromIndex === null || fromIndex === index) return;
+    reorderQuestions(fromIndex, index);
+  };
+
+  const handleDragEnd = () => {
+    draggedIndexRef.current = null;
+    setDraggingIndex(null);
+    setDragOverIndex(null);
   };
 
   if (loading) {
@@ -163,21 +196,53 @@ export default function ManageQuestions() {
         {questions.map((q, index) => (
           <div
             key={q.key}
-            className="group relative rounded-3xl border border-slate-200 bg-white p-6 transition hover:border-maroon-200 hover:shadow-md"
+            onDragEnter={() => handleDragEnter(index)}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOverIndex(index);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              handleDragEnd();
+            }}
+            className={`group relative rounded-3xl border bg-white p-6 transition ${
+              draggingIndex === index
+                ? "border-maroon-300 opacity-70 shadow-lg shadow-maroon-100"
+                : dragOverIndex === index
+                  ? "border-maroon-200 shadow-md"
+                  : "border-slate-200 hover:border-maroon-200 hover:shadow-md"
+            }`}
           >
             <div className="flex items-start gap-4">
-              <div className="flex flex-col gap-1 pt-2">
+              <div className="flex flex-col items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", q.key);
+                    handleDragStart(index);
+                  }}
+                  onDragEnd={handleDragEnd}
+                  className="cursor-grab rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-maroon-600 active:cursor-grabbing"
+                  aria-label={`Drag question ${index + 1} to reorder`}
+                  title="Drag to reorder"
+                >
+                  <GripVertical className="h-5 w-5" />
+                </button>
                 <button
                   onClick={() => moveQuestion(index, "up")}
                   disabled={index === 0}
-                  className="text-slate-400 hover:text-maroon-600 disabled:opacity-30"
+                  className="text-slate-400 transition hover:text-maroon-600 disabled:opacity-30"
+                  aria-label={`Move question ${index + 1} up`}
                 >
                   <GripVertical className="h-5 w-5 rotate-90" />
                 </button>
                 <button
                   onClick={() => moveQuestion(index, "down")}
                   disabled={index === questions.length - 1}
-                  className="text-slate-400 hover:text-maroon-600 disabled:opacity-30"
+                  className="text-slate-400 transition hover:text-maroon-600 disabled:opacity-30"
+                  aria-label={`Move question ${index + 1} down`}
                 >
                   <GripVertical className="h-5 w-5 rotate-90" />
                 </button>
@@ -241,7 +306,7 @@ export default function ManageQuestions() {
                         className="h-4 w-4 rounded border-slate-300 text-maroon-600 focus:ring-maroon-500"
                       />
                       <label htmlFor={`other-${q.key}`} className="text-sm font-medium text-slate-700">
-                        Include "Other" option
+                        Include &quot;Other&quot; option
                       </label>
                     </div>
                   </div>

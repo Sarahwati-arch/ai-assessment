@@ -9,7 +9,7 @@ import EmployeeTable from "@/components/EmployeeTable";
 import EmployeeDetail from "@/components/EmployeeDetail";
 import DashboardSkeleton from "@/components/DashboardSkeleton";
 import ManageQuestions from "@/components/ManageQuestions";
-import { Inbox, Play, LayoutDashboard, Settings2 } from "lucide-react";
+import { Inbox, Play } from "lucide-react";
 
 export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState<"results" | "questions">("results");
@@ -64,37 +64,14 @@ export default function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-8">
         <DashboardHeader
+          activeTab={activeTab}
           lastClassified={data?.lastClassified ?? null}
           isClassifying={classifying}
+          onTabChange={setActiveTab}
           onClassify={handleClassify}
         />
-        
-        <div className="flex rounded-2xl bg-slate-100 p-1 self-start sm:self-center">
-          <button
-            onClick={() => setActiveTab("results")}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
-              activeTab === "results"
-                ? "bg-white text-maroon-600 shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <LayoutDashboard className="h-4 w-4" />
-            Overview
-          </button>
-          <button
-            onClick={() => setActiveTab("questions")}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
-              activeTab === "questions"
-                ? "bg-white text-maroon-600 shadow-sm"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <Settings2 className="h-4 w-4" />
-            Manage Questions
-          </button>
-        </div>
       </div>
 
       {error && (
