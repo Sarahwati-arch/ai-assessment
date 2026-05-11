@@ -53,7 +53,7 @@ export default function LoginPage() {
             </div>
             <h1 className="text-2xl font-bold tracking-tight">Admin Login</h1>
             <p className="mt-2 text-sm text-maroon-100/80">
-              AI Readiness Dashboard Access
+              Employee Classification Dashboard Access
             </p>
           </div>
 

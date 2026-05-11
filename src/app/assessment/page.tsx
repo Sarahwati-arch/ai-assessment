@@ -1,134 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { GraduationCap, Send, CheckCircle2, Loader2, User, ChevronDown } from "lucide-react";
-
-// Maps form keys to Google Sheet header names
-const HEADER_MAP: Record<string, string> = {
-  Name: "Name",
-  Email: "Email",
-  Used_AI_Visual: "Have you ever used an AI tool to create or edit any kind of visual content?",
-  AI_Content_Mind: 'When you hear "AI-generated content," what comes to mind?',
-  AI_Video_Impressed: "Have you seen any AI-generated video or image content recently that impressed or surprised you?",
-  Production_Time_Budget: "In your current workflow, which parts of a production do you think take the most time and budget?",
-  Skip_Part: "If you could skip one part of a typical shoot and still get the same result, which part would it be?",
-  Faster_Way: 'Have you ever thought "there must be a faster way to do this" during a production?',
-  Text_To_Video_Use: "If a tool could generate a realistic video scene from a text description in minutes, where would it be most useful?",
-  Trust_AI_Visual: "What would make you trust an AI-generated visual enough to use it in a client deliverable?",
-  AI_Concerns: "What concerns, if any, do you have about using AI-generated content in your work?",
-  Heard_Of_Tools: "Which of the following have you heard of?",
-  Used_AI_Task: "Have you ever used any of the above, or a similar tool, to help with a work task?",
-  Confidence_Learn: "On a scale of 1 to 5, how confident are you in your ability to learn and use a new AI tool?",
-};
-
-interface AssessmentField {
-  key: string;
-  label: string;
-  type: "text" | "radio" | "checkbox" | "scale" | "select";
-  options?: string[];
-  hasOther?: boolean;
-  placeholder?: string;
-  min?: number;
-  max?: number;
-  minLabel?: string;
-  maxLabel?: string;
-}
-
-const ASSESSMENT_FIELDS: AssessmentField[] = [
-  {
-    key: "Used_AI_Visual",
-    label: "Have you ever used an AI tool to create or edit any kind of visual content (image, video, audio)?",
-    type: "select",
-    options: ["Never tried it", "I have tried it once or twice out of curiosity", "I use it occasionally for personal or work projects", "I use it regularly as part of my work"],
-  },
-  {
-    key: "AI_Content_Mind",
-    label: 'When you hear "AI-generated content," what comes to mind? Describe in your own words',
-    type: "text",
-    placeholder: "Describe in your own words...",
-  },
-  {
-    key: "AI_Video_Impressed",
-    label: "Have you seen any AI-generated video or image content recently that impressed or surprised you? Describe what it was",
-    type: "text",
-    placeholder: "Describe what you saw...",
-  },
-  {
-    key: "Production_Time_Budget",
-    label: "In your current workflow, which parts of a production do you think take the most time and budget? (e.g. casting, location, shooting, editing, revisions)",
-    type: "text",
-    placeholder: "e.g. casting, location, shooting, editing, revisions...",
-  },
-  {
-    key: "Skip_Part",
-    label: "If you could skip one part of a typical shoot and still get the same result, which part would it be and why?",
-    type: "text",
-    placeholder: "Which part and why...",
-  },
-  {
-    key: "Faster_Way",
-    label: 'Have you ever thought "there must be a faster way to do this" during a production? What was the situation?',
-    type: "text",
-    placeholder: "Describe the situation...",
-  },
-  {
-    key: "Text_To_Video_Use",
-    label: "If a tool could generate a realistic video scene from a text description in minutes, where do you think it would be most useful in your work?",
-    type: "text",
-    placeholder: "Where would it be most useful...",
-  },
-  {
-    key: "Trust_AI_Visual",
-    label: "What would make you trust an AI-generated visual enough to use it in a client deliverable?",
-    type: "text",
-    placeholder: "What would give you confidence...",
-  },
-  {
-    key: "AI_Concerns",
-    label: "What concerns, if any, do you have about using AI-generated content in your work?",
-    type: "text",
-    placeholder: "Any concerns...",
-  },
-  {
-    key: "Heard_Of_Tools",
-    label: "Which of the following have you heard of? (check all that apply)",
-    type: "checkbox",
-    options: [
-      "Midjourney",
-      "DALL-E / ChatGPT",
-      "Runway",
-      "Sora (by OpenAI)",
-      "Stable Diffusion",
-      "Adobe Firefly",
-      "Pika",
-      "ElevenLabs",
-    ],
-    hasOther: true,
-  },
-  {
-    key: "Used_AI_Task",
-    label: "Have you ever used any of the above, or a similar tool, to help with a work task? If yes, describe what you did and what the result was.",
-    type: "text",
-    placeholder: "Describe what you did and the result...",
-  },
-  {
-    key: "Confidence_Learn",
-    label: "On a scale of 1 to 5, how confident are you in your ability to learn and use a new AI tool if someone walked you through it?",
-    type: "scale",
-    min: 1,
-    max: 5,
-    minLabel: "Not confident",
-    maxLabel: "Very confident",
-  },
-];
+import type { Question } from "@/lib/types";
+import { DEFAULT_ASSESSMENT_FIELDS } from "@/lib/question-defaults";
 
 export default function AssessmentPage() {
+  const [fields, setFields] = useState<Question[]>(DEFAULT_ASSESSMENT_FIELDS);
   const [formData, setFormData] = useState<Record<string, string>>({ Name: "", Email: "", Department: "" });
   const [checkboxData, setCheckboxData] = useState<Record<string, string[]>>({});
   const [otherData, setOtherData] = useState<Record<string, string>>({});
+  const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function loadQuestions() {
+      try {
+        const res = await fetch("/api/questions?type=assessment");
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            setFields(data);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load questions:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    loadQuestions();
+  }, []);
 
   const handleTextChange = (key: string, value: string) => {
     setFormData((prev) => ({ ...prev, [key]: value }));
@@ -161,7 +65,7 @@ export default function AssessmentPage() {
       setError("Please enter your department.");
       return false;
     }
-    for (const field of ASSESSMENT_FIELDS) {
+    for (const field of fields) {
       if (field.type === "checkbox") {
         const selected = checkboxData[field.key] || [];
         if (selected.length === 0) {
@@ -204,8 +108,8 @@ export default function AssessmentPage() {
       Department: formData.Department || "",
     };
 
-    for (const field of ASSESSMENT_FIELDS) {
-      const headerKey = HEADER_MAP[field.key];
+    for (const field of fields) {
+      const headerKey = field.label; // Use label as header
       if (field.type === "checkbox") {
         const selected = checkboxData[field.key] || [];
         const values = selected.map((v) =>
@@ -252,6 +156,14 @@ export default function AssessmentPage() {
       setIsSubmitting(false);
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
+        <Loader2 className="h-8 w-8 animate-spin text-maroon-600" />
+      </div>
+    );
+  }
 
   if (isSuccess) {
     return (
@@ -353,7 +265,7 @@ export default function AssessmentPage() {
               </div>
 
               {/* Dynamic Fields */}
-              {ASSESSMENT_FIELDS.map((field) => (
+              {fields.map((field) => (
                 <div key={field.key}>
                   <label className="mb-3 block text-sm font-semibold text-slate-700">
                     {field.label}

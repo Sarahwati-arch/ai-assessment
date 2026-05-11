@@ -1,131 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ClipboardCheck, Send, CheckCircle2, Loader2, User, ChevronDown } from "lucide-react";
-
-// Maps form keys to Google Sheet header names
-const HEADER_MAP: Record<string, string> = {
-  Name: "Name",
-  Email: "Email",
-  Primary_Role: "What is your primary role within your organization/practice?",
-  AI_Relationship: "How would you describe your current relationship with AI tools?",
-  AI_Familiarity: "How familiar are you with current AI tools and technologies applicable to your creative work?",
-  Tools_Used: "Which of these tools have you played around with? (Check all that apply)",
-  Creative_Process: "In which part of your creative process does AI feel the most helpful?",
-  Biggest_Challenge: "What's the biggest challenge you face when using AI?",
-  Prompt_Language: "Which language do you feel most comfortable using when writing prompts?",
-  Efficient_Action: "Based on your experience which action is more efficient?",
-  Knowledge_Share: 'If we had a casual "Knowledge Share" session, what would you be most interested in?',
-};
-
-interface SurveyField {
-  key: string;
-  label: string;
-  type: "text" | "radio" | "checkbox" | "scale" | "select";
-  options?: string[];
-  hasOther?: boolean;
-  placeholder?: string;
-  min?: number;
-  max?: number;
-  minLabel?: string;
-  maxLabel?: string;
-}
-
-const SURVEY_FIELDS: SurveyField[] = [
-  {
-    key: "Primary_Role",
-    label: "What is your primary role within your organization/practice?",
-    type: "text",
-    placeholder: "e.g. Graphic Designer, Copywriter, Art Director...",
-  },
-  {
-    key: "AI_Relationship",
-    label: "How would you describe your current relationship with AI tools?",
-    type: "select",
-    options: ["Just curious", "Occasional helper", "Daily sidekick", "Not for me (yet)"],
-    hasOther: true,
-  },
-  {
-    key: "AI_Familiarity",
-    label: "How familiar are you with current AI tools and technologies applicable to your creative work?",
-    type: "scale",
-    min: 1,
-    max: 5,
-    minLabel: "Not familiar at all",
-    maxLabel: "Very familiar",
-  },
-  {
-    key: "Tools_Used",
-    label: "Which of these tools have you played around with? (Check all that apply)",
-    type: "checkbox",
-    options: [
-      "Text-based (ChatGPT, Claude, Gemini)",
-      "Image Gen (Midjourney, DALL-E, Adobe Firefly)",
-      "Design/Video (Canva Magic Studio, Runway, Pika)",
-      "Audio/Music (Suno, Udio, ElevenLabs)",
-      "Workflow/Admin (Notion AI, Otter.ai)",
-    ],
-    hasOther: true,
-  },
-  {
-    key: "Creative_Process",
-    label: "In which part of your creative process does AI feel the most helpful?",
-    type: "checkbox",
-    options: [
-      "Workflow/Admin (Notion AI, Otter.ai)",
-      "Visual Exploration (moodboards, sketching ideas)",
-      "Production (cleaning up files, resizing, basic editing)",
-      "Refining & Polishing (fixing copy, adjusting colors)",
-      "Research",
-    ],
-    hasOther: true,
-  },
-  {
-    key: "Biggest_Challenge",
-    label: "What's the biggest challenge you face when using AI?",
-    type: "radio",
-    options: [
-      'Getting the "prompt" right (the output isn\'t what I want)',
-      'Quality & Authenticity (it looks/sounds too "robotic")',
-      "Ethical or Copyright concerns",
-      "Finding the right time/space to use it in a busy schedule",
-    ],
-    hasOther: true,
-  },
-  {
-    key: "Prompt_Language",
-    label: "Which language do you feel most comfortable using when writing prompts?",
-    type: "select",
-    options: ["Indonesian", "English"],
-    hasOther: true,
-  },
-  {
-    key: "Efficient_Action",
-    label: "Based on your experience which action is more efficient?",
-    type: "select",
-    options: ["Revising image with Gemini or AI tools", "Revising image with Photoshop"],
-  },
-  {
-    key: "Knowledge_Share",
-    label: 'If we had a casual "Knowledge Share" session, what would you be most interested in?',
-    type: "checkbox",
-    options: [
-      "Mastering Prompt Engineering (how to talk to the AI)",
-      "Legal & Ethical side of things",
-      "AI for specific outputs (Video, 3D, or Branding)",
-      "I'd rather see how other teams are using it",
-    ],
-    hasOther: true,
-  },
-];
+import type { Question } from "@/lib/types";
+import { DEFAULT_SURVEY_FIELDS } from "@/lib/question-defaults";
 
 export default function SurveyPage() {
+  const [fields, setFields] = useState<Question[]>(DEFAULT_SURVEY_FIELDS);
   const [formData, setFormData] = useState<Record<string, string>>({ Name: "", Email: "" });
   const [checkboxData, setCheckboxData] = useState<Record<string, string[]>>({});
   const [otherData, setOtherData] = useState<Record<string, string>>({});
+  const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function loadQuestions() {
+      try {
+        const res = await fetch("/api/questions?type=survey");
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            setFields(data);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load questions:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    loadQuestions();
+  }, []);
 
   const handleTextChange = (key: string, value: string) => {
     setFormData((prev) => ({ ...prev, [key]: value }));
@@ -154,7 +61,7 @@ export default function SurveyPage() {
       setError("Please enter your email.");
       return false;
     }
-    for (const field of SURVEY_FIELDS) {
+    for (const field of fields) {
       if (field.type === "checkbox") {
         const selected = checkboxData[field.key] || [];
         if (selected.length === 0) {
@@ -196,8 +103,8 @@ export default function SurveyPage() {
       Email: formData.Email || "",
     };
 
-    for (const field of SURVEY_FIELDS) {
-      const headerKey = HEADER_MAP[field.key];
+    for (const field of fields) {
+      const headerKey = field.label; // Use label as header for human readability in Sheets
       if (field.type === "checkbox") {
         const selected = checkboxData[field.key] || [];
         const values = selected.map((v) =>
@@ -244,6 +151,14 @@ export default function SurveyPage() {
       setIsSubmitting(false);
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
+        <Loader2 className="h-8 w-8 animate-spin text-maroon-600" />
+      </div>
+    );
+  }
 
   if (isSuccess) {
     return (
@@ -331,7 +246,7 @@ export default function SurveyPage() {
               </div>
 
               {/* Dynamic Fields */}
-              {SURVEY_FIELDS.map((field) => (
+              {fields.map((field) => (
                 <div key={field.key}>
                   <label className="mb-3 block text-sm font-semibold text-slate-700">
                     {field.label}

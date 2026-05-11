@@ -48,9 +48,9 @@ export default function DashboardHeader({
 
   const formattedDate = lastClassified
     ? new Date(lastClassified).toLocaleString("id-ID", {
-        dateStyle: "medium",
-        timeStyle: "short",
-      })
+      dateStyle: "medium",
+      timeStyle: "short",
+    })
     : null;
 
   return (
@@ -62,10 +62,10 @@ export default function DashboardHeader({
         </div>
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            AI Readiness Dashboard
+            Workshop AI Training
           </h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            Workshop AI Training — Employee Classification
+            Employee Classification
           </p>
         </div>
       </div>

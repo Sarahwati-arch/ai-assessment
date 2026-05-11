@@ -1,6 +1,6 @@
 import { google } from "googleapis";
 import type { sheets_v4 } from "googleapis";
-import type { SheetRow, ClassificationResult } from "./types";
+import type { SheetRow, ClassificationResult, Question } from "./types";
 
 // ============================================================
 // Auth & Client
@@ -204,6 +204,101 @@ export async function appendSheetData(
     insertDataOption: "INSERT_ROWS",
     requestBody: {
       values: [row],
+    },
+  });
+}
+
+// ============================================================
+// Questions Management
+// ============================================================
+
+const QUESTION_HEADERS = [
+  "Key",
+  "Label",
+  "Type",
+  "Options",
+  "HasOther",
+  "Placeholder",
+  "Min",
+  "Max",
+  "MinLabel",
+  "MaxLabel",
+];
+
+export async function fetchQuestions(tabName: string): Promise<Question[]> {
+  try {
+    const sheets = await getSheetClient();
+    const response = await sheets.spreadsheets.values.get({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `${tabName}`,
+    });
+
+    const rows = response.data.values;
+    if (!rows || rows.length < 2) return [];
+
+    const headers = rows[0].map((h: string) => h.trim());
+    const keyIdx = headers.indexOf("Key");
+    const labelIdx = headers.indexOf("Label");
+    const typeIdx = headers.indexOf("Type");
+    const optionsIdx = headers.indexOf("Options");
+    const otherIdx = headers.indexOf("HasOther");
+    const placeholderIdx = headers.indexOf("Placeholder");
+    const minIdx = headers.indexOf("Min");
+    const maxIdx = headers.indexOf("Max");
+    const minLabelIdx = headers.indexOf("MinLabel");
+    const maxLabelIdx = headers.indexOf("MaxLabel");
+
+    return rows.slice(1).map((row: any[]) => ({
+      key: row[keyIdx] || "",
+      label: row[labelIdx] || "",
+      type: (row[typeIdx] as any) || "text",
+      options: row[optionsIdx] ? row[optionsIdx].split("|").map((o: string) => o.trim()) : undefined,
+      hasOther: row[otherIdx]?.toUpperCase() === "TRUE",
+      placeholder: row[placeholderIdx] || undefined,
+      min: row[minIdx] ? parseInt(row[minIdx]) : undefined,
+      max: row[maxIdx] ? parseInt(row[maxIdx]) : undefined,
+      minLabel: row[minLabelIdx] || undefined,
+      maxLabel: row[maxLabelIdx] || undefined,
+    }));
+  } catch (error: any) {
+    if (error?.code === 404) {
+      return [];
+    }
+    throw error;
+  }
+}
+
+export async function updateQuestions(
+  tabName: string,
+  questions: Question[]
+): Promise<void> {
+  const sheets = await getSheetClient();
+
+  const dataRows = questions.map((q) => [
+    q.key,
+    q.label,
+    q.type,
+    q.options ? q.options.join("|") : "",
+    q.hasOther ? "TRUE" : "FALSE",
+    q.placeholder || "",
+    q.min?.toString() || "",
+    q.max?.toString() || "",
+    q.minLabel || "",
+    q.maxLabel || "",
+  ]);
+
+  // Clear and update
+  await sheets.spreadsheets.values.clear({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${tabName}`,
+  });
+
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${tabName}!A1`,
+    valueInputOption: "RAW",
+    requestBody: {
+      values: [QUESTION_HEADERS, ...dataRows],
     },
   });
 }

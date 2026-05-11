@@ -10,6 +10,25 @@ export interface SheetRow {
 }
 
 // ============================================================
+// Questions Configuration
+// ============================================================
+
+export type QuestionType = "text" | "radio" | "checkbox" | "scale" | "select";
+
+export interface Question {
+  key: string;
+  label: string;
+  type: QuestionType;
+  options?: string[];
+  hasOther?: boolean;
+  placeholder?: string;
+  min?: number;
+  max?: number;
+  minLabel?: string;
+  maxLabel?: string;
+}
+
+// ============================================================
 // Merged Employee (Survey + Assessment combined)
 // ============================================================
 
