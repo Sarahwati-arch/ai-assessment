@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { ClipboardCheck, Send, CheckCircle2, Loader2, User, ChevronDown } from "lucide-react";
+import Link from "next/link";
+import { ClipboardCheck, Send, CheckCircle2, Loader2, User, ChevronDown, ArrowLeft } from "lucide-react";
 import type { Question } from "@/lib/types";
 import { DEFAULT_SURVEY_FIELDS } from "@/lib/question-defaults";
 
@@ -194,13 +195,14 @@ export default function SurveyPage() {
       <div className="mx-auto max-w-xl">
         <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50">
           <div className="bg-maroon-600 p-8 text-white">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm">
-              <ClipboardCheck className="h-6 w-6" />
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-white">Employee AI Survey</h1>
-            <p className="mt-2 text-maroon-100/80">
-              Help us understand your current AI usage and expectations.
-            </p>
+            <Link
+              href="/"
+              className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-maroon-100 transition hover:text-white"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back
+            </Link>
+            <h1 className="text-2xl font-bold tracking-tight text-white">AI Survey Form</h1>
           </div>
 
           <form onSubmit={handleSubmit} className="p-8">
