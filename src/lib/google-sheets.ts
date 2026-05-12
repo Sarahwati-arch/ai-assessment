@@ -1,50 +1,20 @@
-import { google } from "googleapis";
-import type { sheets_v4 } from "googleapis";
+import {
+  valuesGet,
+  valuesUpdate,
+  valuesAppend,
+  valuesClear,
+} from "./sheets-client";
 import type { SheetRow, ClassificationResult, Question } from "./types";
-
-// ============================================================
-// Auth & Client
-// ============================================================
 
 const SPREADSHEET_ID = process.env.GOOGLE_SPREADSHEET_ID!;
 
-function getAuth() {
-  return new google.auth.JWT({
-    email: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
-    key: (process.env.GOOGLE_PRIVATE_KEY || "").replace(/\\n/g, "\n"),
-    scopes: ["https://www.googleapis.com/auth/spreadsheets"],
-  });
-}
-
-let sheetsInstance: sheets_v4.Sheets | null = null;
-
-async function getSheetClient(): Promise<sheets_v4.Sheets> {
-  if (!sheetsInstance) {
-    const auth = getAuth();
-    sheetsInstance = google.sheets({ version: "v4", auth });
-  }
-  return sheetsInstance;
-}
-
-// ============================================================
-// Read from any tab → SheetRow[]
-// ============================================================
-
 export async function fetchSheetData(tabName: string): Promise<SheetRow[]> {
-  const sheets = await getSheetClient();
+  const { values } = await valuesGet(SPREADSHEET_ID, tabName);
+  if (!values || values.length < 2) return [];
 
-  const response = await sheets.spreadsheets.values.get({
-    spreadsheetId: SPREADSHEET_ID,
-    range: `${tabName}`,
-  });
+  const headers = values[0].map((h: string) => h.trim());
 
-  const rows = response.data.values;
-  if (!rows || rows.length < 2) return [];
-
-  // First row = headers
-  const headers = rows[0].map((h: string) => h.trim());
-
-  return rows.slice(1).map((row: string[]) => {
+  return values.slice(1).map((row: string[]) => {
     const record: Record<string, string> = {};
     headers.forEach((header, i) => {
       record[header] = (row[i] || "").trim();
@@ -59,10 +29,6 @@ export async function fetchSheetData(tabName: string): Promise<SheetRow[]> {
   });
 }
 
-// ============================================================
-// Write classification results to "Results" tab
-// ============================================================
-
 const RESULTS_HEADERS = [
   "Name",
   "Email",
@@ -75,13 +41,9 @@ const RESULTS_HEADERS = [
   "Classified At",
 ];
 
-export async function writeResults(
-  results: ClassificationResult[]
-): Promise<void> {
-  const sheets = await getSheetClient();
+export async function writeResults(results: ClassificationResult[]): Promise<void> {
   const timestamp = new Date().toISOString();
 
-  const headerRow = RESULTS_HEADERS;
   const dataRows = results.map((r) => [
     r.name,
     r.email,
@@ -94,45 +56,21 @@ export async function writeResults(
     timestamp,
   ]);
 
-  // Clear existing data then write new
-  await sheets.spreadsheets.values.clear({
-    spreadsheetId: SPREADSHEET_ID,
-    range: "Results",
-  });
-
-  await sheets.spreadsheets.values.update({
-    spreadsheetId: SPREADSHEET_ID,
-    range: "Results!A1",
-    valueInputOption: "RAW",
-    requestBody: {
-      values: [headerRow, ...dataRows],
-    },
-  });
+  await valuesClear(SPREADSHEET_ID, "Results");
+  await valuesUpdate(SPREADSHEET_ID, "Results!A1", [RESULTS_HEADERS, ...dataRows]);
 }
-
-// ============================================================
-// Read cached results from "Results" tab
-// ============================================================
 
 export async function fetchResults(): Promise<{
   results: ClassificationResult[];
   lastClassified: string | null;
 }> {
   try {
-    const sheets = await getSheetClient();
-
-    const response = await sheets.spreadsheets.values.get({
-      spreadsheetId: SPREADSHEET_ID,
-      range: "Results",
-    });
-
-    const rows = response.data.values;
-    if (!rows || rows.length < 2) {
+    const { values } = await valuesGet(SPREADSHEET_ID, "Results");
+    if (!values || values.length < 2) {
       return { results: [], lastClassified: null };
     }
 
-    // Skip header row
-    const results: ClassificationResult[] = rows.slice(1).map((row: string[]) => ({
+    const results: ClassificationResult[] = values.slice(1).map((row: string[]) => ({
       name: row[0] || "",
       email: row[1] || "",
       department: row[2] || "",
@@ -143,12 +81,10 @@ export async function fetchResults(): Promise<{
       confidence: parseFloat(row[7]) || 0,
     }));
 
-    // Last classified timestamp is in the last column of the first data row
-    const lastClassified = rows[1]?.[8] || null;
-
+    const lastClassified = values[1]?.[8] || null;
     return { results, lastClassified };
-  } catch (error: any) {
-    if (error?.code === 404) {
+  } catch (error: unknown) {
+    if ((error as { code?: number })?.code === 404) {
       console.warn("Results tab not found in spreadsheet — returning empty results.");
       return { results: [], lastClassified: null };
     }
@@ -156,61 +92,23 @@ export async function fetchResults(): Promise<{
   }
 }
 
-// ============================================================
-// Append data to any tab (Survey/Assessment)
-// ============================================================
-
 export async function appendSheetData(
   tabName: string,
   data: Record<string, string>
 ): Promise<void> {
-  const sheets = await getSheetClient();
+  const { values: headerValues } = await valuesGet(SPREADSHEET_ID, `${tabName}!1:1`);
+  let headers = (headerValues?.[0] || []).map((h: string) => h.trim());
 
-  // 1. Get existing headers
-  const headerResponse = await sheets.spreadsheets.values.get({
-    spreadsheetId: SPREADSHEET_ID,
-    range: `${tabName}!1:1`,
-  });
-
-  let headers = (headerResponse.data.values?.[0] || []).map((h: string) =>
-    h.trim()
-  );
-
-  // 2. Check for new headers
   const newKeys = Object.keys(data).filter((key) => !headers.includes(key));
-
   if (newKeys.length > 0) {
-    // Add new headers to the end of the first row
     const updatedHeaders = [...headers, ...newKeys];
-    await sheets.spreadsheets.values.update({
-      spreadsheetId: SPREADSHEET_ID,
-      range: `${tabName}!1:1`,
-      valueInputOption: "RAW",
-      requestBody: {
-        values: [updatedHeaders],
-      },
-    });
+    await valuesUpdate(SPREADSHEET_ID, `${tabName}!1:1`, [updatedHeaders]);
     headers = updatedHeaders;
   }
 
-  // 3. Prepare the row based on header order
   const row = headers.map((header) => data[header] || "");
-
-  // 4. Append the row
-  await sheets.spreadsheets.values.append({
-    spreadsheetId: SPREADSHEET_ID,
-    range: `${tabName}!A1`,
-    valueInputOption: "RAW",
-    insertDataOption: "INSERT_ROWS",
-    requestBody: {
-      values: [row],
-    },
-  });
+  await valuesAppend(SPREADSHEET_ID, `${tabName}!A1`, [row]);
 }
-
-// ============================================================
-// Questions Management
-// ============================================================
 
 const QUESTION_HEADERS = [
   "Key",
@@ -227,41 +125,28 @@ const QUESTION_HEADERS = [
 
 export async function fetchQuestions(tabName: string): Promise<Question[]> {
   try {
-    const sheets = await getSheetClient();
-    const response = await sheets.spreadsheets.values.get({
-      spreadsheetId: SPREADSHEET_ID,
-      range: `${tabName}`,
-    });
+    const { values } = await valuesGet(SPREADSHEET_ID, tabName);
+    if (!values || values.length < 2) return [];
 
-    const rows = response.data.values;
-    if (!rows || rows.length < 2) return [];
+    const headers = values[0].map((h: string) => h.trim());
+    const idx = (k: string) => headers.indexOf(k);
 
-    const headers = rows[0].map((h: string) => h.trim());
-    const keyIdx = headers.indexOf("Key");
-    const labelIdx = headers.indexOf("Label");
-    const typeIdx = headers.indexOf("Type");
-    const optionsIdx = headers.indexOf("Options");
-    const otherIdx = headers.indexOf("HasOther");
-    const placeholderIdx = headers.indexOf("Placeholder");
-    const minIdx = headers.indexOf("Min");
-    const maxIdx = headers.indexOf("Max");
-    const minLabelIdx = headers.indexOf("MinLabel");
-    const maxLabelIdx = headers.indexOf("MaxLabel");
-
-    return rows.slice(1).map((row: any[]) => ({
-      key: row[keyIdx] || "",
-      label: row[labelIdx] || "",
-      type: (row[typeIdx] as any) || "text",
-      options: row[optionsIdx] ? row[optionsIdx].split("|").map((o: string) => o.trim()) : undefined,
-      hasOther: row[otherIdx]?.toUpperCase() === "TRUE",
-      placeholder: row[placeholderIdx] || undefined,
-      min: row[minIdx] ? parseInt(row[minIdx]) : undefined,
-      max: row[maxIdx] ? parseInt(row[maxIdx]) : undefined,
-      minLabel: row[minLabelIdx] || undefined,
-      maxLabel: row[maxLabelIdx] || undefined,
+    return values.slice(1).map((row: string[]) => ({
+      key: row[idx("Key")] || "",
+      label: row[idx("Label")] || "",
+      type: (row[idx("Type")] as Question["type"]) || "text",
+      options: row[idx("Options")]
+        ? row[idx("Options")].split("|").map((o: string) => o.trim())
+        : undefined,
+      hasOther: row[idx("HasOther")]?.toUpperCase() === "TRUE",
+      placeholder: row[idx("Placeholder")] || undefined,
+      min: row[idx("Min")] ? parseInt(row[idx("Min")]) : undefined,
+      max: row[idx("Max")] ? parseInt(row[idx("Max")]) : undefined,
+      minLabel: row[idx("MinLabel")] || undefined,
+      maxLabel: row[idx("MaxLabel")] || undefined,
     }));
-  } catch (error: any) {
-    if (error?.code === 404) {
+  } catch (error: unknown) {
+    if ((error as { code?: number })?.code === 404) {
       return [];
     }
     throw error;
@@ -272,8 +157,6 @@ export async function updateQuestions(
   tabName: string,
   questions: Question[]
 ): Promise<void> {
-  const sheets = await getSheetClient();
-
   const dataRows = questions.map((q) => [
     q.key,
     q.label,
@@ -287,18 +170,6 @@ export async function updateQuestions(
     q.maxLabel || "",
   ]);
 
-  // Clear and update
-  await sheets.spreadsheets.values.clear({
-    spreadsheetId: SPREADSHEET_ID,
-    range: `${tabName}`,
-  });
-
-  await sheets.spreadsheets.values.update({
-    spreadsheetId: SPREADSHEET_ID,
-    range: `${tabName}!A1`,
-    valueInputOption: "RAW",
-    requestBody: {
-      values: [QUESTION_HEADERS, ...dataRows],
-    },
-  });
+  await valuesClear(SPREADSHEET_ID, tabName);
+  await valuesUpdate(SPREADSHEET_ID, `${tabName}!A1`, [QUESTION_HEADERS, ...dataRows]);
 }
