@@ -47,3 +47,8 @@ docs/
 # AI configs
 AGENTS.md
 CLAUDE.md
+
+# Cloudflare / OpenNext
+.open-next
+.wrangler
+.dev.vars
