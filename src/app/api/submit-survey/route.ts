@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { appendSheetData } from "@/lib/google-sheets";
 import { z } from "zod";
 
+export const runtime = "edge";
+
 const surveySchema = z.object({
   Name: z.string().min(2, "Name is required"),
 }).passthrough(); // Allow extra dynamic fields

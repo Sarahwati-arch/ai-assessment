@@ -5,6 +5,8 @@ import { classifyEmployees } from "@/lib/openai-classifier";
 import { verifySession } from "@/lib/session";
 import type { DashboardData } from "@/lib/types";
 
+export const runtime = "edge";
+
 export async function POST() {
   // Check auth
   const session = await verifySession();
