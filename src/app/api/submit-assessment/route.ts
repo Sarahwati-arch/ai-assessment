@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { appendSheetData } from "@/lib/google-sheets";
 import { z } from "zod";
 
-export const runtime = "edge";
-
 const assessmentSchema = z.object({
   Name: z.string().min(2, "Name is required"),
   Email: z.string().email("Invalid email address"),

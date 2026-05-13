@@ -3,8 +3,6 @@ import { fetchQuestions, updateQuestions } from "@/lib/google-sheets";
 import { verifySession } from "@/lib/session";
 import { DEFAULT_SURVEY_FIELDS, DEFAULT_ASSESSMENT_FIELDS } from "@/lib/question-defaults";
 
-export const runtime = "edge";
-
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const type = searchParams.get("type"); // "survey" or "assessment"

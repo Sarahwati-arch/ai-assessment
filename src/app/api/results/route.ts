@@ -3,8 +3,6 @@ import { fetchResults } from "@/lib/google-sheets";
 import { verifySession } from "@/lib/session";
 import type { DashboardData } from "@/lib/types";
 
-export const runtime = "edge";
-
 export async function GET() {
   // Check auth
   const session = await verifySession();
