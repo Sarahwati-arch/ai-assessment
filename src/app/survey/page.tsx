@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ClipboardCheck, Send, CheckCircle2, Loader2, User, ChevronDown, ArrowLeft } from "lucide-react";
 import type { Question } from "@/lib/types";
-import { DEFAULT_SURVEY_FIELDS } from "@/lib/question-defaults";
+import { DEFAULT_SURVEY_FIELDS, SURVEY_SECTIONS } from "@/lib/question-defaults";
 
 export default function SurveyPage() {
   const [fields, setFields] = useState<Question[]>(DEFAULT_SURVEY_FIELDS);
@@ -202,7 +202,11 @@ export default function SurveyPage() {
               <ArrowLeft className="h-4 w-4" />
               Back
             </Link>
-            <h1 className="text-2xl font-bold tracking-tight text-white">AI Survey Form</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-white">Gen AI Awareness Survey</h1>
+            <p className="mt-2 text-sm text-maroon-100">
+              Creative Team · Pre-Workshop<br />
+              Estimated time: 5 minutes · Confidential — for session planning only
+            </p>
           </div>
 
           <form onSubmit={handleSubmit} className="p-8">
@@ -247,204 +251,229 @@ export default function SurveyPage() {
                 </div>
               </div>
 
-              {/* Dynamic Fields */}
-              {fields.map((field) => (
-                <div key={field.key}>
-                  <label className="mb-3 block text-sm font-semibold text-slate-700">
-                    {field.label}
-                  </label>
+              {/* Sectioned Dynamic Fields */}
+              {(() => {
+                const fieldMap = new Map(fields.map((f) => [f.key, f]));
+                return SURVEY_SECTIONS.map((section, sIdx) => {
+                  const sectionFields = section.keys
+                    .map((k) => fieldMap.get(k))
+                    .filter((f): f is Question => f !== undefined);
+                  if (sectionFields.length === 0) return null;
+                  return (
+                    <div key={section.title}>
+                      <div className={`${sIdx > 0 ? "border-t border-slate-200 pt-6 mt-2" : ""}`}>
+                        <p className="text-sm font-bold text-slate-500 uppercase tracking-wide mb-4">
+                          {section.title}
+                        </p>
+                      </div>
+                      <div className="flex flex-col gap-6">
+                        {sectionFields.map((field) => (
+                          <div key={field.key}>
+                            <label className="mb-3 block text-sm font-semibold text-slate-700">
+                              {field.label}
+                            </label>
 
-                  {/* TEXT */}
-                  {field.type === "text" && (
-                    <input
-                      type="text"
-                      required
-                      className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 px-4 text-sm transition focus:border-maroon-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-maroon-500/20"
-                      placeholder={field.placeholder}
-                      value={formData[field.key] || ""}
-                      onChange={(e) => handleTextChange(field.key, e.target.value)}
-                    />
-                  )}
+                            {/* TEXT */}
+                            {field.type === "text" && (
+                              <input
+                                type="text"
+                                required
+                                className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 px-4 text-sm transition focus:border-maroon-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-maroon-500/20"
+                                placeholder={field.placeholder}
+                                value={formData[field.key] || ""}
+                                onChange={(e) => handleTextChange(field.key, e.target.value)}
+                              />
+                            )}
 
-                  {/* SELECT / DROPDOWN */}
-                  {field.type === "select" && (
-                    <div className="relative">
-                      <select
-                        required
-                        className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 px-4 pr-10 text-sm transition focus:border-maroon-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-maroon-500/20 appearance-none"
-                        value={formData[field.key] || ""}
-                        onChange={(e) => handleTextChange(field.key, e.target.value)}
-                      >
-                        <option value="" disabled>Select an option</option>
-                        {field.options?.map((opt) => (
-                          <option key={opt} value={opt}>{opt}</option>
+                            {/* SELECT / DROPDOWN */}
+                            {field.type === "select" && (
+                              <div className="relative">
+                                <select
+                                  required
+                                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 px-4 pr-10 text-sm transition focus:border-maroon-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-maroon-500/20 appearance-none"
+                                  value={formData[field.key] || ""}
+                                  onChange={(e) => handleTextChange(field.key, e.target.value)}
+                                >
+                                  <option value="" disabled>Select an option</option>
+                                  {field.options?.map((opt) => (
+                                    <option key={opt} value={opt}>{opt}</option>
+                                  ))}
+                                </select>
+                                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                              </div>
+                            )}
+
+                            {/* RADIO */}
+                            {field.type === "radio" && (
+                              <div className="space-y-2">
+                                {field.options?.map((opt) => {
+                                  const isSelected = formData[field.key] === opt;
+                                  return (
+                                    <button
+                                      key={opt}
+                                      type="button"
+                                      onClick={() => handleTextChange(field.key, opt)}
+                                      className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition ${isSelected
+                                        ? "border-maroon-500 bg-maroon-50 text-maroon-700"
+                                        : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100"
+                                        }`}
+                                    >
+                                      <div
+                                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${isSelected ? "border-maroon-600 bg-maroon-600" : "border-slate-300"
+                                          }`}
+                                      >
+                                        {isSelected && <div className="h-2 w-2 rounded-full bg-white" />}
+                                      </div>
+                                      {opt}
+                                    </button>
+                                  );
+                                })}
+                                {field.hasOther && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleTextChange(field.key, "Other")}
+                                      className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition ${formData[field.key] === "Other"
+                                        ? "border-maroon-500 bg-maroon-50 text-maroon-700"
+                                        : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100"
+                                        }`}
+                                    >
+                                      <div
+                                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${formData[field.key] === "Other"
+                                          ? "border-maroon-600 bg-maroon-600"
+                                          : "border-slate-300"
+                                          }`}
+                                      >
+                                        {formData[field.key] === "Other" && (
+                                          <div className="h-2 w-2 rounded-full bg-white" />
+                                        )}
+                                      </div>
+                                      Other
+                                    </button>
+                                    {formData[field.key] === "Other" && (
+                                      <input
+                                        type="text"
+                                        placeholder="Please specify..."
+                                        className="ml-8 w-[calc(100%-2rem)] rounded-2xl border border-slate-200 bg-slate-50 py-3 px-4 text-sm transition focus:border-maroon-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-maroon-500/20"
+                                        value={otherData[field.key] || ""}
+                                        onChange={(e) => handleOtherChange(field.key, e.target.value)}
+                                      />
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            )}
+
+                            {/* CHECKBOX */}
+                            {field.type === "checkbox" && (
+                              <div className="space-y-2">
+                                {field.options?.map((opt) => {
+                                  const isChecked = (checkboxData[field.key] || []).includes(opt);
+                                  return (
+                                    <button
+                                      key={opt}
+                                      type="button"
+                                      onClick={() => handleCheckboxToggle(field.key, opt)}
+                                      className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition ${isChecked
+                                        ? "border-maroon-500 bg-maroon-50 text-maroon-700"
+                                        : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100"
+                                        }`}
+                                    >
+                                      <div
+                                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 ${isChecked ? "border-maroon-600 bg-maroon-600" : "border-slate-300"
+                                          }`}
+                                      >
+                                        {isChecked && (
+                                          <svg className="h-3 w-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                                          </svg>
+                                        )}
+                                      </div>
+                                      {opt}
+                                    </button>
+                                  );
+                                })}
+                                {field.hasOther && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCheckboxToggle(field.key, "Other")}
+                                      className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition ${(checkboxData[field.key] || []).includes("Other")
+                                        ? "border-maroon-500 bg-maroon-50 text-maroon-700"
+                                        : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100"
+                                        }`}
+                                    >
+                                      <div
+                                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 ${(checkboxData[field.key] || []).includes("Other")
+                                          ? "border-maroon-600 bg-maroon-600"
+                                          : "border-slate-300"
+                                          }`}
+                                      >
+                                        {(checkboxData[field.key] || []).includes("Other") && (
+                                          <svg className="h-3 w-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                                          </svg>
+                                        )}
+                                      </div>
+                                      Other
+                                    </button>
+                                    {(checkboxData[field.key] || []).includes("Other") && (
+                                      <input
+                                        type="text"
+                                        placeholder="Please specify..."
+                                        className="ml-8 w-[calc(100%-2rem)] rounded-2xl border border-slate-200 bg-slate-50 py-3 px-4 text-sm transition focus:border-maroon-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-maroon-500/20"
+                                        value={otherData[field.key] || ""}
+                                        onChange={(e) => handleOtherChange(field.key, e.target.value)}
+                                      />
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            )}
+
+                            {/* SCALE */}
+                            {field.type === "scale" && (
+                              <div>
+                                <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
+                                  <span>{field.minLabel}</span>
+                                  <span>{field.maxLabel}</span>
+                                </div>
+                                <div className="flex justify-center gap-3">
+                                  {Array.from(
+                                    { length: (field.max || 5) - (field.min || 1) + 1 },
+                                    (_, i) => {
+                                      const value = (field.min || 1) + i;
+                                      const isSelected = formData[field.key] === String(value);
+                                      return (
+                                        <button
+                                          key={value}
+                                          type="button"
+                                          onClick={() => handleTextChange(field.key, String(value))}
+                                          className={`flex h-12 w-12 items-center justify-center rounded-2xl border-2 text-sm font-bold transition ${isSelected
+                                            ? "border-maroon-600 bg-maroon-600 text-white"
+                                            : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-slate-100"
+                                            }`}
+                                        >
+                                          {value}
+                                        </button>
+                                      );
+                                    }
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </div>
                         ))}
-                      </select>
-                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    </div>
-                  )}
-
-                  {/* RADIO */}
-                  {field.type === "radio" && (
-                    <div className="space-y-2">
-                      {field.options?.map((opt) => {
-                        const isSelected = formData[field.key] === opt;
-                        return (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => handleTextChange(field.key, opt)}
-                            className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition ${isSelected
-                              ? "border-maroon-500 bg-maroon-50 text-maroon-700"
-                              : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100"
-                              }`}
-                          >
-                            <div
-                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${isSelected ? "border-maroon-600 bg-maroon-600" : "border-slate-300"
-                                }`}
-                            >
-                              {isSelected && <div className="h-2 w-2 rounded-full bg-white" />}
-                            </div>
-                            {opt}
-                          </button>
-                        );
-                      })}
-                      {field.hasOther && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => handleTextChange(field.key, "Other")}
-                            className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition ${formData[field.key] === "Other"
-                              ? "border-maroon-500 bg-maroon-50 text-maroon-700"
-                              : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100"
-                              }`}
-                          >
-                            <div
-                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${formData[field.key] === "Other"
-                                ? "border-maroon-600 bg-maroon-600"
-                                : "border-slate-300"
-                                }`}
-                            >
-                              {formData[field.key] === "Other" && (
-                                <div className="h-2 w-2 rounded-full bg-white" />
-                              )}
-                            </div>
-                            Other
-                          </button>
-                          {formData[field.key] === "Other" && (
-                            <input
-                              type="text"
-                              placeholder="Please specify..."
-                              className="ml-8 w-[calc(100%-2rem)] rounded-2xl border border-slate-200 bg-slate-50 py-3 px-4 text-sm transition focus:border-maroon-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-maroon-500/20"
-                              value={otherData[field.key] || ""}
-                              onChange={(e) => handleOtherChange(field.key, e.target.value)}
-                            />
-                          )}
-                        </>
-                      )}
-                    </div>
-                  )}
-
-                  {/* CHECKBOX */}
-                  {field.type === "checkbox" && (
-                    <div className="space-y-2">
-                      {field.options?.map((opt) => {
-                        const isChecked = (checkboxData[field.key] || []).includes(opt);
-                        return (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => handleCheckboxToggle(field.key, opt)}
-                            className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition ${isChecked
-                              ? "border-maroon-500 bg-maroon-50 text-maroon-700"
-                              : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100"
-                              }`}
-                          >
-                            <div
-                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 ${isChecked ? "border-maroon-600 bg-maroon-600" : "border-slate-300"
-                                }`}
-                            >
-                              {isChecked && (
-                                <svg className="h-3 w-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                                </svg>
-                              )}
-                            </div>
-                            {opt}
-                          </button>
-                        );
-                      })}
-                      {field.hasOther && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => handleCheckboxToggle(field.key, "Other")}
-                            className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition ${(checkboxData[field.key] || []).includes("Other")
-                              ? "border-maroon-500 bg-maroon-50 text-maroon-700"
-                              : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100"
-                              }`}
-                          >
-                            <div
-                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 ${(checkboxData[field.key] || []).includes("Other")
-                                ? "border-maroon-600 bg-maroon-600"
-                                : "border-slate-300"
-                                }`}
-                            >
-                              {(checkboxData[field.key] || []).includes("Other") && (
-                                <svg className="h-3 w-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                                </svg>
-                              )}
-                            </div>
-                            Other
-                          </button>
-                          {(checkboxData[field.key] || []).includes("Other") && (
-                            <input
-                              type="text"
-                              placeholder="Please specify..."
-                              className="ml-8 w-[calc(100%-2rem)] rounded-2xl border border-slate-200 bg-slate-50 py-3 px-4 text-sm transition focus:border-maroon-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-maroon-500/20"
-                              value={otherData[field.key] || ""}
-                              onChange={(e) => handleOtherChange(field.key, e.target.value)}
-                            />
-                          )}
-                        </>
-                      )}
-                    </div>
-                  )}
-
-                  {/* SCALE */}
-                  {field.type === "scale" && (
-                    <div>
-                      <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
-                        <span>{field.minLabel}</span>
-                        <span>{field.maxLabel}</span>
-                      </div>
-                      <div className="flex justify-center gap-3">
-                        {Array.from(
-                          { length: (field.max || 5) - (field.min || 1) + 1 },
-                          (_, i) => {
-                            const value = (field.min || 1) + i;
-                            const isSelected = formData[field.key] === String(value);
-                            return (
-                              <button
-                                key={value}
-                                type="button"
-                                onClick={() => handleTextChange(field.key, String(value))}
-                                className={`flex h-12 w-12 items-center justify-center rounded-2xl border-2 text-sm font-bold transition ${isSelected
-                                  ? "border-maroon-600 bg-maroon-600 text-white"
-                                  : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-slate-100"
-                                  }`}
-                              >
-                                {value}
-                              </button>
-                            );
-                          }
-                        )}
                       </div>
                     </div>
-                  )}
-                </div>
-              ))}
+                  );
+                });
+              })()}
+
+              {/* Facilitator Note */}
+              <div className="rounded-2xl bg-slate-100 p-4 text-xs text-slate-500 leading-relaxed">
+                <span className="italic">Facilitator note</span> — Q1, Q3, Q5 gauge adoption level · Q2, Q4 identify tool familiarity · Q6, Q8 surface objections · Q9, Q10 test conceptual knowledge · Q12 shapes session priority
+              </div>
 
               <button
                 type="submit"
