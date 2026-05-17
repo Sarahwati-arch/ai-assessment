@@ -1,20 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
-import { decrypt } from "@/lib/session";
-import { cookies } from "next/headers";
+import { jwtVerify } from "jose";
+
+const secretKey = process.env.SESSION_SECRET;
+const encodedKey = new TextEncoder().encode(secretKey);
+
+async function decrypt(session: string | undefined = "") {
+  try {
+    const { payload } = await jwtVerify(session, encodedKey, {
+      algorithms: ["HS256"],
+    });
+    return payload as { userId: string };
+  } catch {
+    return null;
+  }
+}
 
 // 1. Specify protected and public routes
 const protectedRoutes = ["/dashboard"];
 const publicRoutes = ["/", "/login", "/survey", "/assessment"];
 
-export default async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   // 2. Check if the current route is protected or public
   const path = req.nextUrl.pathname;
   const isProtectedRoute = protectedRoutes.includes(path);
   const isPublicRoute = publicRoutes.includes(path);
 
-  // 3. Decrypt the session from the cookie
-  const cookieStore = await cookies();
-  const cookie = cookieStore.get("session")?.value;
+  // 3. Decrypt the session from the cookie (using request.cookies instead of next/headers)
+  const cookie = req.cookies.get("session")?.value;
   const session = await decrypt(cookie);
 
   // 4. Redirect to /login if the user is not authenticated
@@ -30,7 +42,7 @@ export default async function middleware(req: NextRequest) {
   return NextResponse.next();
 }
 
-// Routes Middleware should not run on
+// Routes Proxy should not run on
 export const config = {
   matcher: ["/((?!api|_next/static|_next/image|.*\\.png$).*)"],
 };
