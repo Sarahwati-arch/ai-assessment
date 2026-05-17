@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { fetchQuestions, updateQuestions } from "@/lib/google-sheets";
+import { fetchQuestions, updateQuestions, ensureSheetTab } from "@/lib/google-sheets";
 import { verifySession } from "@/lib/session";
 import { DEFAULT_SURVEY_FIELDS, DEFAULT_ASSESSMENT_FIELDS } from "@/lib/question-defaults";
 
@@ -16,9 +16,15 @@ export async function GET(req: NextRequest) {
   try {
     let questions = await fetchQuestions(tabName);
     
-    // If no questions found in sheet, return defaults
+    // If no questions found in sheet, return defaults and seed them to the sheet
     if (questions.length === 0) {
-      questions = type === "survey" ? DEFAULT_SURVEY_FIELDS : DEFAULT_ASSESSMENT_FIELDS;
+      const defaults = type === "survey" ? DEFAULT_SURVEY_FIELDS : DEFAULT_ASSESSMENT_FIELDS;
+      questions = defaults;
+
+      // Fire-and-forget: seed defaults to sheet
+      ensureSheetTab(tabName)
+        .then(() => updateQuestions(tabName, defaults))
+        .catch((err) => console.error(`Failed to seed defaults:`, err.message));
     }
     
     return NextResponse.json(questions);

@@ -1,6 +1,6 @@
 import { google } from "googleapis";
 import type { sheets_v4 } from "googleapis";
-import type { SheetRow, ClassificationResult, Question } from "./types";
+import type { SheetRow, ClassificationResult, ClassLevel, Question } from "./types";
 
 // ============================================================
 // Auth & Client
@@ -24,6 +24,41 @@ async function getSheetClient(): Promise<sheets_v4.Sheets> {
     sheetsInstance = google.sheets({ version: "v4", auth });
   }
   return sheetsInstance;
+}
+
+// ============================================================
+// Ensure a tab exists in the spreadsheet
+// ============================================================
+
+export async function ensureSheetTab(tabName: string): Promise<boolean> {
+  const sheets = await getSheetClient();
+
+  const meta = await sheets.spreadsheets.get({
+    spreadsheetId: SPREADSHEET_ID,
+    fields: "sheets.properties.title",
+  });
+
+  const exists = meta.data.sheets?.some(
+    (s) => s.properties?.title === tabName
+  );
+
+  if (!exists) {
+    await sheets.spreadsheets.batchUpdate({
+      spreadsheetId: SPREADSHEET_ID,
+      requestBody: {
+        requests: [
+          {
+            addSheet: {
+              properties: { title: tabName },
+            },
+          },
+        ],
+      },
+    });
+    return true;
+  }
+
+  return false;
 }
 
 // ============================================================
@@ -68,6 +103,8 @@ const RESULTS_HEADERS = [
   "Email",
   "Department",
   "Level",
+  "Score",
+  "Session Focus",
   "Key Strength",
   "Recommended Focus",
   "Rationale",
@@ -87,6 +124,8 @@ export async function writeResults(
     r.email,
     r.department,
     r.level,
+    String(r.score),
+    r.sessionFocus,
     r.keyStrength,
     r.recommendedFocus,
     r.rationale,
@@ -114,6 +153,17 @@ export async function writeResults(
 // Read cached results from "Results" tab
 // ============================================================
 
+/** Map old tier names to current names for backward compatibility */
+function migrateLevel(raw: string): ClassLevel {
+  const trimmed = raw.trim();
+  if (trimmed === "Intermediate") return "Some Exposure";
+  if (trimmed === "Advanced") return "Hands-on User";
+  if (trimmed === "Beginner" || trimmed === "Some Exposure" || trimmed === "Hands-on User") {
+    return trimmed;
+  }
+  return "Beginner";
+}
+
 export async function fetchResults(): Promise<{
   results: ClassificationResult[];
   lastClassified: string | null;
@@ -131,20 +181,45 @@ export async function fetchResults(): Promise<{
       return { results: [], lastClassified: null };
     }
 
+    // Detect column layout by checking header row
+    const headers = rows[0].map((h: string) => h.trim());
+    const hasScoreCol = headers.includes("Score");
+
     // Skip header row
-    const results: ClassificationResult[] = rows.slice(1).map((row: string[]) => ({
-      name: row[0] || "",
-      email: row[1] || "",
-      department: row[2] || "",
-      level: (row[3] as ClassificationResult["level"]) || "Beginner",
-      keyStrength: row[4] || "",
-      recommendedFocus: row[5] || "",
-      rationale: row[6] || "",
-      confidence: parseFloat(row[7]) || 0,
-    }));
+    const results: ClassificationResult[] = rows.slice(1).map((row: string[]) => {
+      if (hasScoreCol) {
+        // New layout: Name, Email, Department, Level, Score, Session Focus, Key Strength, Recommended Focus, Rationale, Confidence, Classified At
+        return {
+          name: row[0] || "",
+          email: row[1] || "",
+          department: row[2] || "",
+          level: migrateLevel(row[3] || "Beginner"),
+          score: parseFloat(row[4]) || 0,
+          sessionFocus: row[5] || "",
+          keyStrength: row[6] || "",
+          recommendedFocus: row[7] || "",
+          rationale: row[8] || "",
+          confidence: parseFloat(row[9]) || 0,
+        };
+      } else {
+        // Old layout: Name, Email, Department, Level, Key Strength, Recommended Focus, Rationale, Confidence, Classified At
+        return {
+          name: row[0] || "",
+          email: row[1] || "",
+          department: row[2] || "",
+          level: migrateLevel(row[3] || "Beginner"),
+          score: 0,
+          sessionFocus: "",
+          keyStrength: row[4] || "",
+          recommendedFocus: row[5] || "",
+          rationale: row[6] || "",
+          confidence: parseFloat(row[7]) || 0,
+        };
+      }
+    });
 
     // Last classified timestamp is in the last column of the first data row
-    const lastClassified = rows[1]?.[8] || null;
+    const lastClassified = rows[1]?.[rows[0].length - 1] || null;
 
     return { results, lastClassified };
   } catch (error: any) {
@@ -272,6 +347,7 @@ export async function updateQuestions(
   tabName: string,
   questions: Question[]
 ): Promise<void> {
+  await ensureSheetTab(tabName);
   const sheets = await getSheetClient();
 
   const dataRows = questions.map((q) => [
