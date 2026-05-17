@@ -148,7 +148,18 @@ export async function classifyEmployees(
     }
 
     const parsed = OpenAIResponseSchema.parse(JSON.parse(content));
-    allResults.push(...parsed.employees);
+    allResults.push(
+      ...parsed.employees.map((e) => ({
+        ...e,
+        level: e.level === "Intermediate"
+          ? "Some Exposure" as const
+          : e.level === "Advanced"
+            ? "Hands-on User" as const
+            : e.level,
+        score: 0,
+        sessionFocus: "",
+      }))
+    );
   }
 
   return allResults;
