@@ -7,16 +7,16 @@ interface ScorecardsProps {
   total: number;
   distribution: {
     Beginner: number;
-    Intermediate: number;
-    Advanced: number;
+    "Some Exposure": number;
+    "Hands-on User": number;
   };
 }
 
 const cards = [
   { key: "total" as const, label: "Total Peserta", icon: Users, color: "text-maroon-600", iconBg: "bg-gradient-to-br from-maroon-100 to-maroon-50", cardBg: "bg-gradient-to-br from-maroon-50/50 to-white", accentColor: "bg-maroon-400" },
   { key: "Beginner" as const, label: "Beginner", icon: CircleDot, color: "text-violet-600", iconBg: "bg-gradient-to-br from-violet-100 to-violet-50", cardBg: "bg-gradient-to-br from-violet-50/50 to-white", accentColor: "bg-violet-400" },
-  { key: "Intermediate" as const, label: "Intermediate", icon: TrendingUp, color: "text-sky-600", iconBg: "bg-gradient-to-br from-sky-100 to-sky-50", cardBg: "bg-gradient-to-br from-sky-50/50 to-white", accentColor: "bg-sky-400" },
-  { key: "Advanced" as const, label: "Advanced", icon: Zap, color: "text-emerald-600", iconBg: "bg-gradient-to-br from-emerald-100 to-emerald-50", cardBg: "bg-gradient-to-br from-emerald-50/50 to-white", accentColor: "bg-emerald-400" },
+  { key: "Some Exposure" as const, label: "Some Exposure", icon: TrendingUp, color: "text-sky-600", iconBg: "bg-gradient-to-br from-sky-100 to-sky-50", cardBg: "bg-gradient-to-br from-sky-50/50 to-white", accentColor: "bg-sky-400" },
+  { key: "Hands-on User" as const, label: "Hands-on User", icon: Zap, color: "text-emerald-600", iconBg: "bg-gradient-to-br from-emerald-100 to-emerald-50", cardBg: "bg-gradient-to-br from-emerald-50/50 to-white", accentColor: "bg-emerald-400" },
 ] as const;
 
 function useCountUp(target: number, duration = 600) {

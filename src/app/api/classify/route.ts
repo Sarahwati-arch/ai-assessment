@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { fetchSheetData, writeResults } from "@/lib/google-sheets";
 import { mergeEmployeeData } from "@/lib/data-merger";
-import { classifyEmployees } from "@/lib/openai-classifier";
+import { classifyEmployees } from "@/lib/deterministic-classifier";
 import { verifySession } from "@/lib/session";
 import type { DashboardData } from "@/lib/types";
 
@@ -36,8 +36,8 @@ export async function POST() {
       );
     }
 
-    // 3. Classify via OpenAI
-    const results = await classifyEmployees(merged);
+    // 3. Classify via deterministic scoring
+    const results = classifyEmployees(merged);
 
     // 4. Write to Results tab
     await writeResults(results);
@@ -49,8 +49,8 @@ export async function POST() {
       totalEmployees: results.length,
       classDistribution: {
         Beginner: results.filter((r) => r.level === "Beginner").length,
-        Intermediate: results.filter((r) => r.level === "Intermediate").length,
-        Advanced: results.filter((r) => r.level === "Advanced").length,
+        "Some Exposure": results.filter((r) => r.level === "Some Exposure").length,
+        "Hands-on User": results.filter((r) => r.level === "Hands-on User").length,
       },
     };
 

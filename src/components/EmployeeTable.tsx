@@ -11,8 +11,8 @@ interface EmployeeTableProps {
 
 const LEVEL_BADGE: Record<ClassLevel, string> = {
   Beginner: "bg-violet-50 text-violet-700",
-  Intermediate: "bg-sky-50 text-sky-700",
-  Advanced: "bg-emerald-50 text-emerald-700",
+  "Some Exposure": "bg-sky-50 text-sky-700",
+  "Hands-on User": "bg-emerald-50 text-emerald-700",
 };
 
 export default function EmployeeTable({
@@ -46,7 +46,7 @@ export default function EmployeeTable({
           />
         </div>
         <div className="flex gap-1.5">
-          {(["All", "Beginner", "Intermediate", "Advanced"] as const).map(
+          {(["All", "Beginner", "Some Exposure", "Hands-on User"] as const).map(
             (level) => (
               <button
                 key={level}

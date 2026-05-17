@@ -5,33 +5,33 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 interface ReadinessChartProps {
   distribution: {
     Beginner: number;
-    Intermediate: number;
-    Advanced: number;
+    "Some Exposure": number;
+    "Hands-on User": number;
   };
 }
 
 const COLORS = {
   Beginner: "#8b5cf6",
-  Intermediate: "#0ea5e9",
-  Advanced: "#10b981",
+  "Some Exposure": "#0ea5e9",
+  "Hands-on User": "#10b981",
 };
 
 const COLOR_BG = {
   Beginner: "bg-violet-400",
-  Intermediate: "bg-sky-400",
-  Advanced: "bg-emerald-400",
+  "Some Exposure": "bg-sky-400",
+  "Hands-on User": "bg-emerald-400",
 };
 
 const LABELS = {
   Beginner: "Beginner",
-  Intermediate: "Intermediate",
-  Advanced: "Advanced",
+  "Some Exposure": "Some Exposure",
+  "Hands-on User": "Hands-on User",
 } as const;
 
 type Level = keyof typeof COLORS;
 
 export default function ReadinessChart({ distribution }: ReadinessChartProps) {
-  const total = distribution.Beginner + distribution.Intermediate + distribution.Advanced;
+  const total = distribution.Beginner + distribution["Some Exposure"] + distribution["Hands-on User"];
 
   const data = (Object.keys(distribution) as Level[]).map((level) => ({
     name: LABELS[level],

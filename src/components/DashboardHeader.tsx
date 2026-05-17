@@ -80,7 +80,7 @@ export default function DashboardHeader({
             Workshop AI Training
           </h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            Employee Classification
+            Employee Placement
           </p>
         </div>
       </div>

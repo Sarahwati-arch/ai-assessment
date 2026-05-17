@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useCallback } from "react";
-import { X, Mail, Building2, Sparkles, Target, Brain } from "lucide-react";
+import { X, Mail, Building2, Sparkles, Target, Brain, CalendarClock } from "lucide-react";
 import type { ClassificationResult, ClassLevel } from "@/lib/types";
 
 interface EmployeeDetailProps {
@@ -16,13 +16,13 @@ const LEVEL_STYLES: Record<ClassLevel, { badge: string; bg: string; text: string
     text: "text-violet-700",
     avatar: "bg-violet-100 text-violet-700",
   },
-  Intermediate: {
+  "Some Exposure": {
     badge: "bg-sky-50 text-sky-700",
     bg: "bg-sky-50",
     text: "text-sky-700",
     avatar: "bg-sky-100 text-sky-700",
   },
-  Advanced: {
+  "Hands-on User": {
     badge: "bg-emerald-50 text-emerald-700",
     bg: "bg-emerald-50",
     text: "text-emerald-700",
@@ -132,11 +132,20 @@ export default function EmployeeDetail({
             <p className="text-sm text-slate-700">{employee.recommendedFocus}</p>
           </div>
 
-          {/* AI Rationale */}
+          {/* Session Focus */}
+          <div className="rounded-2xl bg-slate-50 p-4 border-l-3 border-blue-400">
+            <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-blue-600">
+              <CalendarClock className="h-3.5 w-3.5" />
+              Session Focus
+            </div>
+            <p className="text-sm text-slate-700">{employee.sessionFocus}</p>
+          </div>
+
+          {/* Scoring Rationale */}
           <div className="rounded-2xl bg-maroon-50/50 p-4 border-l-3 border-maroon-400">
             <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-maroon-600">
               <Brain className="h-3.5 w-3.5" />
-              AI Rationale
+              Scoring Rationale
             </div>
             <p className="text-sm text-slate-700">{employee.rationale}</p>
           </div>

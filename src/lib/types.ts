@@ -46,13 +46,15 @@ export interface MergedEmployee {
 // Classification Results
 // ============================================================
 
-export type ClassLevel = 'Beginner' | 'Intermediate' | 'Advanced';
+export type ClassLevel = 'Beginner' | 'Some Exposure' | 'Hands-on User';
 
 export interface ClassificationResult {
   name: string;
   email: string;
   department: string;
   level: ClassLevel;
+  score: number;
+  sessionFocus: string;
   keyStrength: string;
   recommendedFocus: string;
   rationale: string;
@@ -69,20 +71,7 @@ export interface DashboardData {
   totalEmployees: number;
   classDistribution: {
     Beginner: number;
-    Intermediate: number;
-    Advanced: number;
+    'Some Exposure': number;
+    'Hands-on User': number;
   };
-}
-
-export interface OpenAIResponse {
-  employees: {
-    name: string;
-    email: string;
-    department: string;
-    level: ClassLevel;
-    keyStrength: string;
-    recommendedFocus: string;
-    rationale: string;
-    confidence: number;
-  }[];
 }
