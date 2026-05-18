@@ -151,11 +151,7 @@ export async function classifyEmployees(
     allResults.push(
       ...parsed.employees.map((e) => ({
         ...e,
-        level: e.level === "Intermediate"
-          ? "Some Exposure" as const
-          : e.level === "Advanced"
-            ? "Hands-on User" as const
-            : e.level,
+        level: e.level,
         score: 0,
         sessionFocus: "",
       }))

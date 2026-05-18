@@ -13,9 +13,9 @@ const AI_KEYWORDS = [
 const SESSION_FOCUS: Record<ClassLevel, string> = {
   Beginner:
     "What is Gen AI \u00b7 Tool orientation \u00b7 Guided hands-on exercise with a simple brief",
-  "Some Exposure":
+  Intermediate:
     "Prompt structure and iteration \u00b7 Integrating AI into a real creative workflow \u00b7 Peer exercise",
-  "Hands-on User":
+  Advanced:
     "Prompt refinement \u00b7 Advanced techniques \u00b7 Real brief challenge \u00b7 Ethics and client transparency",
 };
 
@@ -208,13 +208,13 @@ function determinePlacement(
   const total = knowledgeScore + writtenScore; // max 8
 
   if (total >= 6 || (total >= 4 && experience === "active")) {
-    return "Hands-on User";
+    return "Advanced";
   }
   if (
     total >= 2 ||
     (total >= 1 && (experience === "limited" || experience === "active"))
   ) {
-    return "Some Exposure";
+    return "Intermediate";
   }
   return "Beginner";
 }
@@ -255,10 +255,10 @@ function getKeyStrength(
   level: ClassLevel,
   knowledgeDetails: string[],
 ): string {
-  if (level === "Hands-on User") {
+  if (level === "Advanced") {
     return "Strong AI awareness with practical experience integrating tools into workflows.";
   }
-  if (level === "Some Exposure") {
+  if (level === "Intermediate") {
     const correct = knowledgeDetails.filter((d) => d.includes("correct")).length;
     if (correct >= 3) return "Good conceptual understanding of AI capabilities.";
     return "Basic familiarity with AI concepts and tools.";
@@ -267,10 +267,10 @@ function getKeyStrength(
 }
 
 function getRecommendedFocus(level: ClassLevel): string {
-  if (level === "Hands-on User") {
+  if (level === "Advanced") {
     return "Advanced prompt engineering, workflow integration, and ethical considerations.";
   }
-  if (level === "Some Exposure") {
+  if (level === "Intermediate") {
     return "Hands-on prompting practice and integrating AI into creative tasks.";
   }
   return "Foundational AI concepts, tool orientation, and guided first exercises.";

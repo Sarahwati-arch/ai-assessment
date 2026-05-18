@@ -156,9 +156,9 @@ export async function writeResults(
 /** Map old tier names to current names for backward compatibility */
 function migrateLevel(raw: string): ClassLevel {
   const trimmed = raw.trim();
-  if (trimmed === "Intermediate") return "Some Exposure";
-  if (trimmed === "Advanced") return "Hands-on User";
-  if (trimmed === "Beginner" || trimmed === "Some Exposure" || trimmed === "Hands-on User") {
+  if (trimmed === "Some Exposure") return "Intermediate";
+  if (trimmed === "Hands-on User") return "Advanced";
+  if (trimmed === "Beginner" || trimmed === "Intermediate" || trimmed === "Advanced") {
     return trimmed;
   }
   return "Beginner";

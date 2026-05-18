@@ -1,6 +1,6 @@
 // =============================================================================
 // SAMPLE TEST DATA — Survey & Assessment Forms
-// Gunakan data ini untuk test klasifikasi Beginner / Some Exposure / Hands-on User
+// Gunakan data ini untuk test klasifikasi Beginner / Intermediate / Advanced
 // =============================================================================
 
 export const TEST_USERS = {
@@ -54,7 +54,7 @@ export const TEST_USERS = {
   },
 
   // =========================================================================
-  // SOME EXPOSURE — Expected: score ~2-4, experience "limited" → level "Some Exposure"
+  // INTERMEDIATE — Expected: score ~2-4, experience "limited" → level "Intermediate"
   // =========================================================================
   someExposure: {
     survey: {
@@ -101,11 +101,11 @@ export const TEST_USERS = {
     //   Written: Q6=0.5 + Q10=1 = 1.5/2
     //   Total: 4.5/8
     //   Experience: q7=1 + q8=0 = 1 → "none"
-    //   Placement: total >= 2 → Some Exposure ✓
+    //   Placement: total >= 2 → Intermediate ✓
   },
 
   // =========================================================================
-  // HANDS-ON USER — Expected: score 7-8, experience "active" → level "Hands-on User"
+  // ADVANCED — Expected: score 7-8, experience "active" → level "Advanced"
   // =========================================================================
   handsOnUser: {
     survey: {
@@ -152,6 +152,6 @@ export const TEST_USERS = {
     //   Written: Q6=1 + Q10=1 = 2/2
     //   Total: 8/8
     //   Experience: q7=3 + q8=3 = 6 → "active"
-    //   Placement: total >= 6 → Hands-on User ✓
+    //   Placement: total >= 6 → Advanced ✓
   },
 };

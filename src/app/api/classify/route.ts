@@ -49,8 +49,8 @@ export async function POST() {
       totalEmployees: results.length,
       classDistribution: {
         Beginner: results.filter((r) => r.level === "Beginner").length,
-        "Some Exposure": results.filter((r) => r.level === "Some Exposure").length,
-        "Hands-on User": results.filter((r) => r.level === "Hands-on User").length,
+        Intermediate: results.filter((r) => r.level === "Intermediate").length,
+        Advanced: results.filter((r) => r.level === "Advanced").length,
       },
     };
 

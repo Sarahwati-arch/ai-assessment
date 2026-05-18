@@ -46,7 +46,7 @@ export interface MergedEmployee {
 // Classification Results
 // ============================================================
 
-export type ClassLevel = 'Beginner' | 'Some Exposure' | 'Hands-on User';
+export type ClassLevel = 'Beginner' | 'Intermediate' | 'Advanced';
 
 export interface ClassificationResult {
   name: string;
@@ -71,7 +71,7 @@ export interface DashboardData {
   totalEmployees: number;
   classDistribution: {
     Beginner: number;
-    'Some Exposure': number;
-    'Hands-on User': number;
+    Intermediate: number;
+    Advanced: number;
   };
 }

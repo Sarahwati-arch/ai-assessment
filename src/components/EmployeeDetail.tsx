@@ -16,13 +16,13 @@ const LEVEL_STYLES: Record<ClassLevel, { badge: string; bg: string; text: string
     text: "text-violet-700",
     avatar: "bg-violet-100 text-violet-700",
   },
-  "Some Exposure": {
+  Intermediate: {
     badge: "bg-sky-50 text-sky-700",
     bg: "bg-sky-50",
     text: "text-sky-700",
     avatar: "bg-sky-100 text-sky-700",
   },
-  "Hands-on User": {
+  Advanced: {
     badge: "bg-emerald-50 text-emerald-700",
     bg: "bg-emerald-50",
     text: "text-emerald-700",
