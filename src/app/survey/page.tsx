@@ -35,6 +35,31 @@ export default function SurveyPage() {
     loadQuestions();
   }, []);
 
+  // Load cached state on mount
+  useEffect(() => {
+    try {
+      const savedForm = localStorage.getItem("survey-form-data");
+      const savedCheckbox = localStorage.getItem("survey-checkbox-data");
+      const savedOther = localStorage.getItem("survey-other-data");
+      if (savedForm) setFormData(JSON.parse(savedForm));
+      if (savedCheckbox) setCheckboxData(JSON.parse(savedCheckbox));
+      if (savedOther) setOtherData(JSON.parse(savedOther));
+    } catch {}
+  }, []);
+
+  // Save to localStorage on state change
+  useEffect(() => {
+    localStorage.setItem("survey-form-data", JSON.stringify(formData));
+  }, [formData]);
+
+  useEffect(() => {
+    localStorage.setItem("survey-checkbox-data", JSON.stringify(checkboxData));
+  }, [checkboxData]);
+
+  useEffect(() => {
+    localStorage.setItem("survey-other-data", JSON.stringify(otherData));
+  }, [otherData]);
+
   const handleTextChange = (key: string, value: string) => {
     setFormData((prev) => ({ ...prev, [key]: value }));
   };
@@ -141,6 +166,9 @@ export default function SurveyPage() {
       });
 
       if (res.ok) {
+        localStorage.removeItem("survey-form-data");
+        localStorage.removeItem("survey-checkbox-data");
+        localStorage.removeItem("survey-other-data");
         setIsSuccess(true);
       } else {
         const data = await res.json();
@@ -176,6 +204,9 @@ export default function SurveyPage() {
           </p>
           <button
             onClick={() => {
+              localStorage.removeItem("survey-form-data");
+              localStorage.removeItem("survey-checkbox-data");
+              localStorage.removeItem("survey-other-data");
               setIsSuccess(false);
               setFormData({ Name: "", Email: "" });
               setCheckboxData({});
@@ -204,8 +235,7 @@ export default function SurveyPage() {
             </Link>
             <h1 className="text-2xl font-bold tracking-tight text-white">Gen AI Awareness Survey</h1>
             <p className="mt-2 text-sm text-maroon-100">
-              Creative Team · Pre-Workshop<br />
-              Estimated time: 5 minutes · Confidential — for session planning only
+              Creative Team · Pre-Workshop · Confidential — for session planning only
             </p>
           </div>
 

@@ -35,6 +35,31 @@ export default function AssessmentPage() {
     loadQuestions();
   }, []);
 
+  // Load cached state on mount
+  useEffect(() => {
+    try {
+      const savedForm = localStorage.getItem("assessment-form-data");
+      const savedCheckbox = localStorage.getItem("assessment-checkbox-data");
+      const savedOther = localStorage.getItem("assessment-other-data");
+      if (savedForm) setFormData(JSON.parse(savedForm));
+      if (savedCheckbox) setCheckboxData(JSON.parse(savedCheckbox));
+      if (savedOther) setOtherData(JSON.parse(savedOther));
+    } catch {}
+  }, []);
+
+  // Save to localStorage on state change
+  useEffect(() => {
+    localStorage.setItem("assessment-form-data", JSON.stringify(formData));
+  }, [formData]);
+
+  useEffect(() => {
+    localStorage.setItem("assessment-checkbox-data", JSON.stringify(checkboxData));
+  }, [checkboxData]);
+
+  useEffect(() => {
+    localStorage.setItem("assessment-other-data", JSON.stringify(otherData));
+  }, [otherData]);
+
   const handleTextChange = (key: string, value: string) => {
     setFormData((prev) => ({ ...prev, [key]: value }));
   };
@@ -146,6 +171,9 @@ export default function AssessmentPage() {
       });
 
       if (res.ok) {
+        localStorage.removeItem("assessment-form-data");
+        localStorage.removeItem("assessment-checkbox-data");
+        localStorage.removeItem("assessment-other-data");
         setIsSuccess(true);
       } else {
         const data = await res.json();
@@ -181,6 +209,9 @@ export default function AssessmentPage() {
           </p>
           <button
             onClick={() => {
+              localStorage.removeItem("assessment-form-data");
+              localStorage.removeItem("assessment-checkbox-data");
+              localStorage.removeItem("assessment-other-data");
               setIsSuccess(false);
               setFormData({ Name: "", Email: "", Department: "" });
               setCheckboxData({});
@@ -209,8 +240,7 @@ export default function AssessmentPage() {
             </Link>
             <h1 className="text-2xl font-bold tracking-tight text-white">Gen AI Technical Assessment</h1>
             <p className="mt-2 text-sm text-maroon-100">
-              Creative Team · Pre-Workshop<br />
-              Estimated time: 8 minutes · Results used for group placement only
+              Creative Team · Pre-Workshop · Results used for group placement only
               <br />
               <br />
               No preparation needed. Just answer based on what you actually know and have done. Results are for grouping
