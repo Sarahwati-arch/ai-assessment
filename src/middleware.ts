@@ -19,7 +19,7 @@ async function decrypt(session: string | undefined = "") {
 const protectedRoutes = ["/dashboard"];
 const publicRoutes = ["/", "/login", "/survey", "/assessment"];
 
-export async function proxy(req: NextRequest) {
+export async function middleware(req: NextRequest) {
   // 2. Check if the current route is protected or public
   const path = req.nextUrl.pathname;
   const isProtectedRoute = protectedRoutes.includes(path);
@@ -42,7 +42,7 @@ export async function proxy(req: NextRequest) {
   return NextResponse.next();
 }
 
-// Routes Proxy should not run on
+// Routes Middleware should not run on
 export const config = {
   matcher: ["/((?!api|_next/static|_next/image|.*\\.png$).*)"],
 };
