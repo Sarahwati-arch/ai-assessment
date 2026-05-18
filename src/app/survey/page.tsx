@@ -105,7 +105,7 @@ export default function SurveyPage() {
     };
 
     for (const field of fields) {
-      const headerKey = field.label; // Use label as header for human readability in Sheets
+      const headerKey = field.key; // Use key as header (must match classifier)
       if (field.type === "checkbox") {
         const selected = checkboxData[field.key] || [];
         const values = selected.map((v) =>

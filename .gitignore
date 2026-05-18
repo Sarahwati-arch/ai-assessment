@@ -47,3 +47,4 @@ docs/
 # AI configs
 AGENTS.md
 CLAUDE.md
+.claude/settings.local.json
