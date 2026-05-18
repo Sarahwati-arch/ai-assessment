@@ -9,10 +9,11 @@ import EmployeeTable from "@/components/EmployeeTable";
 import EmployeeDetail from "@/components/EmployeeDetail";
 import DashboardSkeleton from "@/components/DashboardSkeleton";
 import ManageQuestions from "@/components/ManageQuestions";
+import ResponsesViewer from "@/components/ResponsesViewer";
 import { Inbox, Play } from "lucide-react";
 
 export default function DashboardPage() {
-  const [activeTab, setActiveTab] = useState<"results" | "questions">("results");
+  const [activeTab, setActiveTab] = useState<"results" | "questions" | "responses">("results");
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [classifying, setClassifying] = useState(false);
@@ -130,9 +131,13 @@ export default function DashboardPage() {
             </button>
           </div>
         )
-      ) : (
+      ) : activeTab === "questions" ? (
         <div className="animate-fade-in">
           <ManageQuestions />
+        </div>
+      ) : (
+        <div className="animate-fade-in">
+          <ResponsesViewer />
         </div>
       )}
 
