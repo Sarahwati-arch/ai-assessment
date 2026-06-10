@@ -1,10 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 
-const secretKey = process.env.SESSION_SECRET;
-const encodedKey = new TextEncoder().encode(secretKey);
+function getEncodedKey(): Uint8Array {
+  const secretKey = process.env.SESSION_SECRET;
+  if (!secretKey) {
+    throw new Error(
+      "SESSION_SECRET is not set. Set it in .env.local (local) or as a Cloudflare Worker secret (production). Generate one with: openssl rand -hex 32"
+    );
+  }
+  return new TextEncoder().encode(secretKey);
+}
 
 async function decrypt(session: string | undefined = "") {
+  const encodedKey = getEncodedKey();
   try {
     const { payload } = await jwtVerify(session, encodedKey, {
       algorithms: ["HS256"],
